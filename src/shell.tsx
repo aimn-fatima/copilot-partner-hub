@@ -8,12 +8,13 @@ import { getLanguage, href, primaryViews, topicGroups } from './hub/navigation';
 import { ui } from './hub/editorial';
 import { discoveryCards } from './hub/discovery-cards';
 import { specialisation } from './hub/specialisation';
+import { learnCopy } from './hub/learning';
 
 export function AppShell(){
  const [p,setP]=useSearchParams();
  const [topicsOpen,setTopicsOpen]=useState(false);
  const l=getLanguage(p); const view=p.get('view')??'home'; const active=p.get('topic');
- const w=(k:string)=>local(ui[k],l);
+ const w=(k:string)=>local(ui[k]??(k==='learn'?learnCopy.nav:learnCopy[k]),l);
  const q=view==='search'?p.get('q')??'':'';
  const mainRef=useRef<HTMLElement>(null);
  const lastPage=useRef<string|null>(null);
@@ -22,14 +23,14 @@ export function AppShell(){
  useEffect(()=>{
   const previous=lastPage.current;
   lastPage.current=pageKey;
-  if(previous===null||previous===pageKey||scenario)return;
+  if(previous===null||previous===pageKey||scenario||p.get('stage'))return;
   window.scrollTo(0,0);
   mainRef.current?.focus({preventScroll:true});
  },[pageKey,scenario]);
  const topicLabel=(k:string)=>k==='discovery'?local(discoveryCards.title,l):k==='specialisation'?local(specialisation.title,l):label(k,l);
  const dest=(k:string)=>topicGroups[3].topics.includes(k)?href(l,'market',{region:k}):['discovery','specialisation'].includes(k)?href(l,k):href(l,'catalog',{topic:k});
  const selected=(k:string)=>active===k||view===k||p.get('region')===k||(k==='gc'&&chinaMarkets.includes(p.get('region')??''));
- return <div className="hub-shell" lang={l} data-view={view==="home"&&!p.get("asset")?"home":"page"}>
+ return <div className="hub-shell" lang={l} data-view={view==="home"&&!p.get("asset")?"home":view==="learn"?"wide":"page"}>
   <a className="skip" href="#hub-content">{w('skip')}</a>
   <header className="hub-header">
    <div className="masthead">
