@@ -29,11 +29,11 @@ export function AppShell(){
  const topicLabel=(k:string)=>k==='discovery'?local(discoveryCards.title,l):k==='specialisation'?local(specialisation.title,l):label(k,l);
  const dest=(k:string)=>topicGroups[3].topics.includes(k)?href(l,'market',{region:k}):['discovery','specialisation'].includes(k)?href(l,k):href(l,'catalog',{topic:k});
  const selected=(k:string)=>active===k||view===k||p.get('region')===k||(k==='gc'&&chinaMarkets.includes(p.get('region')??''));
- return <div className="hub-shell" lang={l}>
+ return <div className="hub-shell" lang={l} data-view={view==="home"&&!p.get("asset")?"home":"page"}>
   <a className="skip" href="#hub-content">{w('skip')}</a>
   <header className="hub-header">
    <div className="masthead">
-    <Link className="identity" to={href(l,'home')}><span className="wordmark">Copilot</span><span>Partner Resource Hub</span></Link>
+    <Link className="identity" to={href(l,'home')}><span className="brand-dot" aria-hidden="true"/><span className="wordmark">Copilot</span><span className="brand-sub">Partner Resource Hub</span></Link>
     <form className="hub-search" role="search" onSubmit={e=>{e.preventDefault();const next=String(new FormData(e.currentTarget).get('q')??'').trim();if(next){setTopicsOpen(false);setP({lang:l,view:'search',q:next});window.scrollTo(0,0);}}}>
      <Input name="q" key={q} defaultValue={q} placeholder={w('globalSearch')} aria-label={w('globalSearch')} required/>
      <button type="submit" aria-label={w('go')}><Search size={18} aria-hidden="true"/></button>
@@ -48,6 +48,6 @@ export function AppShell(){
    <aside className="rail" id="hub-topics" data-open={topicsOpen}><nav aria-label={w('section')}>{topicGroups.map(g=><div key={g.name} className="nav-group"><h2>{w(g.name)}</h2><ul>{g.topics.map(k=><li key={k}><Link aria-current={selected(k)?'page':undefined} to={dest(k)} onClick={()=>setTopicsOpen(false)}>{topicLabel(k)}</Link></li>)}</ul></div>)}</nav></aside>
    <main id="hub-content" ref={mainRef} tabIndex={-1}><Outlet/></main>
   </div>
-  <footer className="site-footer"><p>{w('footer')}</p></footer>
+  <footer className="site-footer"><div className="footer-inner"><p className="footer-brand"><span className="brand-dot" aria-hidden="true"/>Copilot Partner Resource Hub</p><p>{w('footer')}</p></div></footer>
  </div>;
 }
