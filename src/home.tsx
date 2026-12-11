@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, CircleHelp, Newspaper, Compass } from 'lucide-react';
 import { Button, Input } from './ui';
 import { href, getLanguage, primaryViews, topicGroups } from './hub/navigation';
-import { checkDate, resources, searchResources, normalize, label, langs, locales, resourceLanguages, local, topics, matchesRegion, resourceTitle, type Locale, type Resource, type ResourceLanguage } from './hub/resources';
+import { checkDate, resources, searchResources, normalize, label, langs, locales, resourceLanguages, local, topics, matchesRegion, resourceTitle, type Locale, type Resource, type ResourceLanguage, type L } from './hub/resources';
 import { ui, brief, paths, plan, languageRows, practicePrompt, financeDiscovery, dashboard } from './hub/editorial';
 import { discoveryCards, discoverySteps, discoveryExamples } from './hub/discovery-cards';
 import { specialisation, earning, specialityBenefits, specialisationOverview, benefitsURL, requirementsURLs } from './hub/specialisation';
@@ -39,38 +39,70 @@ function Row({r,l,rank=false,calendar=false}:{r:Resource;l:Locale;rank?:boolean;
 function BookMark({k}:{k:string}) {return k==='news'?<Newspaper size={16}/>:k==='lab'?<Compass size={16}/>:<LayersMini/>;}
 function LayersMini(){return <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.65" aria-hidden="true"><path d="M4 9l8-5 8 5-8 5zM4 13l8 5 8-5M4 17l8 5 8-5"/></svg>;}
 const homeNext=['Continue exploring','次に見るリソース','더 둘러보기','继续探索','繼續探索'] as const;
+const hero={
+ eyebrow:['For Microsoft partners across Australia, New Zealand and Asia','オーストラリア、ニュージーランド、アジアの Microsoft パートナー向け','호주, 뉴질랜드, 아시아의 Microsoft 파트너를 위한 허브','面向澳大利亚、新西兰及亚洲的 Microsoft 合作伙伴','專為澳洲、紐西蘭及亞洲的 Microsoft 合作夥伴打造'],
+ a:['Everything you need to build a','Copilot の実践に必要なものを、','Copilot 비즈니스를 만드는 데 필요한 모든 것을','打造 Copilot 业务所需的一切，','打造 Copilot 業務所需的一切，'],
+ b:['Copilot practice.','ひとつの場所に。','한곳에서.','尽在一处。','盡在一處。'],
+ lead:['The right Microsoft resource for every stage of the customer journey, with guidance on when to use it, who it is for and what has changed this week.','顧客の各段階に合った Microsoft の資料を、使う場面、対象者、今週の変更点とともにまとめました。','고객 여정의 단계마다 맞는 Microsoft 자료를 언제, 누구에게 쓰는지와 이번 주 변경 사항과 함께 안내합니다.','为客户旅程的每个阶段提供合适的 Microsoft 资源，并说明使用时机、适用对象和本周更新。','為客戶旅程的每個階段提供合適的 Microsoft 資源，並說明使用時機、適用對象和本週更新。'],
+ resources:['Verified resources','確認済みの資料','검증된 자료','已核实资源','已核實資源'],
+ languages:['Hub languages','ハブの言語','허브 언어','平台语言','平台語言'],
+ markets:['Regional views','地域別ビュー','지역별 보기','区域视图','區域檢視'],
+ topSub:['Twenty starting points, chosen for partner sellers, architects and practice leads.','パートナーの営業、アーキテクト、事業責任者のための 20 の出発点。','파트너 영업, 아키텍트, 사업 책임자를 위한 20가지 출발점입니다.','为合作伙伴销售、架构师和业务负责人精选的 20 个起点。','為合作夥伴銷售、架構師和業務負責人精選的 20 個起點。'],
+ topics:['Browse by topic','トピックから探す','주제별 찾아보기','按主题浏览','依主題瀏覽'],
+ marketsTitle:['Explore by market','地域から探す','시장별로 살펴보기','按市场探索','依市場探索'],
+ briefKicker:['This week','今週','이번 주','本周','本週'],
+} as const satisfies Record<string,L>;
 function Home({l}:{l:Locale}) {
+ const h=(k:keyof typeof hero)=>local(hero[k],l);
+ const fmt=new Intl.NumberFormat(l);
  return <div className="home-layout">
-  <section className="toplist" aria-labelledby="top-resources-h">
-   <div className="page-head start-heading">
-    <h1 id="top-resources-h">{W('top',l)}</h1>
+  <section className="hero" aria-labelledby="hero-h">
+   <div className="hero-aurora" aria-hidden="true"><span/><span/><span/><span/></div>
+   <p className="eyebrow"><span className="spark" aria-hidden="true"/>{h('eyebrow')}</p>
+   <h1 id="hero-h">{h('a')} <em>{h('b')}</em></h1>
+   <p className="hero-lead">{h('lead')}</p>
+   <nav className="home-actions" aria-label={local(homeNext,l)}>
+    <Link className="pill primary" to={href(l,'catalog')}><span>{F('browse',l)}</span><ArrowRight size={17} aria-hidden="true"/></Link>
+    <Link className="pill" to={href(l,'whatsNew')}><span>{F('seeNew',l)}</span></Link>
+    <Link className="pill" to={href(l,'plan')}><span>{F('startPlan',l)}</span></Link>
+   </nav>
+   <dl className="hero-stats">
+    <div><dt>{h('resources')}</dt><dd>{fmt.format(resources.length)}</dd></div>
+    <div><dt>{h('languages')}</dt><dd>{fmt.format(locales.length)}</dd></div>
+    <div><dt>{h('markets')}</dt><dd>{fmt.format(marketKeys.length)}</dd></div>
+   </dl>
+  </section>
+  <section className="toplist reveal" aria-labelledby="top-resources-h">
+   <div className="section-intro">
+    <div><h2 id="top-resources-h">{W('top',l)}</h2><p>{h('topSub')}</p></div>
     <Link className="catalog-entry" to={href(l,'catalog')}>{W('whole',l)} <ArrowRight size={16} aria-hidden="true"/></Link>
    </div>
-   <nav className="home-actions" aria-label={local(homeNext,l)}>
-    <Link to={href(l,'catalog')}><span>{F('browse',l)}</span><ArrowRight size={16} aria-hidden="true"/></Link>
-    <Link to={href(l,'whatsNew')}><span>{F('seeNew',l)}</span><ArrowRight size={16} aria-hidden="true"/></Link>
-    <Link to={href(l,'plan')}><span>{F('startPlan',l)}</span><ArrowRight size={16} aria-hidden="true"/></Link>
-   </nav>
    <ol className="ranked-list" role="list">{resources.slice(0,20).map(r=><Row key={r.id} r={r} l={l} rank/>)}</ol>
   </section>
-  <div className="home-after-list">
-   <section className="brief start-brief" aria-labelledby="brief-h">
-    <div className="brief-title"><Newspaper size={19} aria-hidden="true"/><h2 id="brief-h">{W('br',l)}</h2></div>
-    <ol>{brief.map((b,i)=><li key={i}><strong>{local(b.q,l)}</strong><p>{local(b.a,l)}</p>{i===0||i===4?<SourceLinks ids={b.ids} l={l}/>:null}</li>)}</ol>
-   </section>
-   <nav className="home-next" aria-labelledby="home-next-h">
-    <h2 id="home-next-h">{local(homeNext,l)}</h2>
-    <ul>{(['plan','practice','whatsNew'] as const).map(k=><li key={k}><Link to={href(l,k)}><span>{W(k,l)}</span><ArrowRight size={16} aria-hidden="true"/></Link></li>)}</ul>
-   </nav>
-  </div>
+  <section className="brief start-brief reveal" aria-labelledby="brief-h">
+   <div className="brief-title"><span className="kicker">{h('briefKicker')} · {displayDate(checkDate,l)}</span><h2 id="brief-h">{W('br',l)}</h2></div>
+   <ol>{brief.map((b,i)=><li key={i}><span className="brief-num" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><strong>{local(b.q,l)}</strong><p>{local(b.a,l)}</p>{i===0||i===4?<SourceLinks ids={b.ids} l={l}/>:null}</li>)}</ol>
+  </section>
+  <section className="topic-cloud reveal" aria-labelledby="topics-h">
+   <h2 id="topics-h">{h('topics')}</h2>
+   <div className="topic-groups">{topicGroups.filter(g=>g.name!=='markets').map(g=><div key={g.name}><h3>{W(g.name,l)}</h3><ul>{g.topics.map(k=><li key={k}><Link to={k==='discovery'||k==='specialisation'?href(l,k):href(l,'catalog',{topic:k})}>{k==='discovery'?local(discoveryCards.title,l):k==='specialisation'?local(specialisation.title,l):label(k,l)}</Link></li>)}</ul></div>)}</div>
+  </section>
+  <section className="market-strip reveal" aria-labelledby="markets-h">
+   <h2 id="markets-h">{h('marketsTitle')}</h2>
+   <ul>{marketKeys.filter(k=>!chinaMarkets.includes(k)).map(k=><li key={k}><Link to={href(l,'market',{region:k})}><span>{label(k,l)}</span><ArrowUpRight size={18} aria-hidden="true"/></Link></li>)}</ul>
+  </section>
+  <nav className="home-next reveal" aria-labelledby="home-next-h">
+   <h2 id="home-next-h">{local(homeNext,l)}</h2>
+   <ul>{(['plan','practice','whatsNew'] as const).map(k=><li key={k}><Link to={href(l,k)}><span>{W(k,l)}</span><ArrowRight size={18} aria-hidden="true"/></Link></li>)}</ul>
+  </nav>
  </div>;
 }
 function WhatsNew({l}:{l:Locale}) {
  return <>
   <div className="page-head"><div><span className="edition">{W('baseline',l)} / {displayDate(checkDate,l)}</span><h1 id="week-h">{W('week',l)}</h1></div></div>
-  <section className="guide-section" aria-labelledby="approved-h"><h2 id="approved-h">{F('approvedChanges',l)}</h2>
-   {changelog.length?<ul className="change-list">{changelog.map(c=><li key={c.date+c.title}><span className="state info">{F(c.kind,l)}</span> <time dateTime={c.date}>{displayDate(c.date,l)}</time> <strong lang="en">{c.title}</strong><SourceLinks ids={c.ids} l={l}/></li>)}</ul>:<p className="notice">{F('noApproved',l)}</p>}
-  </section>
+  {changelog.length>0&&<section className="guide-section" aria-labelledby="approved-h"><h2 id="approved-h">{F('approvedChanges',l)}</h2>
+   <ul className="change-list">{changelog.map(c=><li key={c.date+c.title}><span className="state info">{F(c.kind,l)}</span> <time dateTime={c.date}>{displayDate(c.date,l)}</time> <strong lang="en">{c.title}</strong><SourceLinks ids={c.ids} l={l}/></li>)}</ul>
+  </section>}
   <section className="guide-section" aria-labelledby="source-h"><h2 id="source-h">{F('sourceUpdates',l)}</h2>
    <ul className="change-list">{sourceUpdates.map(u=><li key={u.title}><time dateTime={u.date}>{displayDate(u.date,l)}</time><a href={u.url} target="_blank" rel="noopener noreferrer" lang="en"><strong>{u.title}</strong> <ArrowUpRight size={14} aria-hidden="true"/></a><p lang="en">{u.summary}</p></li>)}</ul>
    <p className="fine">{W('traffic',l)}</p>
