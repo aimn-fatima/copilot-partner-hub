@@ -11,11 +11,12 @@ import { nifty, functions, scenarios, partnerNiftyDeck, galleryURL } from './hub
 import { marketKeys, marketAliases, chinaMarkets } from './hub/market-data';
 import { marketCopy } from './hub/market-copy';
 import { flow, planActions, planGrid, sourceUpdates, changelog, why, needs } from './hub/workflow';
+import { learnCopy, learnStages, learnRoles, learnChecked, type LearnItem, type LearnRole } from './hub/learning';
 const F=(k:string,l:Locale)=>local(flow[k],l);
 
 const resourceMap=new Map(resources.map(r=>[r.id,r]));
 const displayDate=(v:string,l:Locale) => v ? new Intl.DateTimeFormat(l==='en'?'en-AU':l,{year:'numeric',month:'short',day:v.length>7?'numeric':undefined,timeZone:'UTC'}).format(new Date(v.length===7?v+'-01':v)) : local(ui.notStated,l);
-const W=(k:string,l:Locale)=>ui[k]?local(ui[k],l):label(k,l);
+const W=(k:string,l:Locale)=>ui[k]?local(ui[k],l):k==='learn'?local(learnCopy.nav,l):label(k,l);
 const M=(k:string,l:Locale)=>local(marketCopy[k],l);
 const tone:Record<string,string>={public:'ok',partner:'info',nda:'warn',current:'ok',fy27:'info',historical:'quiet',new:'ok',updated:'info',important:'warn',action:'danger',superseded:'quiet',retired:'danger'};
 function Badge({k,l}:{k:string;l:Locale}) {return <span className={`state ${tone[k]??'quiet'}`}>{label(k,l)}</span>;}
@@ -78,6 +79,13 @@ function Home({l}:{l:Locale}) {
     <Link className="catalog-entry" to={href(l,'catalog')}>{W('whole',l)} <ArrowRight size={16} aria-hidden="true"/></Link>
    </div>
    <ol className="ranked-list" role="list">{resources.slice(0,20).map(r=><Row key={r.id} r={r} l={l} rank/>)}</ol>
+  </section>
+  <section className="learn-teaser reveal" aria-labelledby="learn-teaser-h">
+   <div className="section-intro">
+    <div><h2 id="learn-teaser-h">{local(learnCopy.homeTitle,l)}</h2><p>{local(learnCopy.homeSub,l)}</p></div>
+    <Link className="catalog-entry" to={href(l,'learn')}>{local(learnCopy.start,l)} <ArrowRight size={16} aria-hidden="true"/></Link>
+   </div>
+   <ol className="learn-steps">{learnStages.map((s,i)=><li key={s.id}><Link to={href(l,'learn',{stage:s.id})}><span className="learn-step-num" aria-hidden="true">{i+1}</span><strong>{local(s.name,l)}</strong><span>{local(s.goal,l)}</span><em>{local(s.time,l)}</em></Link></li>)}</ol>
   </section>
   <section className="brief start-brief reveal" aria-labelledby="brief-h">
    <div className="brief-title"><span className="kicker">{h('briefKicker')} · {displayDate(checkDate,l)}</span><h2 id="brief-h">{W('br',l)}</h2></div>
@@ -276,13 +284,62 @@ function NiftyPage({l}:{l:Locale}) {
   <section className="guide-section deck-footer" aria-labelledby="partner-nifty-deck"><h2 id="partner-nifty-deck">{w('deckSection')}</h2><Button asChild><a href={partnerNiftyDeck} target="_blank" rel="noopener noreferrer">{w('deck')} <ArrowUpRight size={16} aria-hidden="true"/></a></Button></section>
  </article>;
 }
+function LearnLink({item,l}:{item:LearnItem;l:Locale}){
+ const kind=<span className={`learn-kind kind-${item.kind}`}>{local(learnCopy[item.kind],l)}</span>;
+ const meta=<span className="learn-meta">{item.duration&&<span>{item.duration}</span>}{item.level&&<span>{local(learnCopy[item.level],l)}</span>}</span>;
+ if(item.ref==='page:nifty'||item.ref==='page:specialisation'){
+  const isNifty=item.ref==='page:nifty';
+  return <Link to={isNifty?href(l,'catalog',{topic:'nifty'}):href(l,'specialisation')}>{kind}<strong>{isNifty?local(nifty.title,l):local(specialisation.title,l)}</strong>{meta}<ArrowRight className="learn-go" size={17} aria-hidden="true"/></Link>;
+ }
+ const r=item.ref?resourceMap.get(item.ref):undefined;
+ if(r) return <Link to={href(l,'catalog',{asset:r.id})} state={{returnSearch:`?view=learn&lang=${l}`}}>{kind}<strong>{resourceTitle(r,l)}</strong>{meta}{item.note&&<span className="learn-note">{local(item.note,l)}</span>}<ArrowRight className="learn-go" size={17} aria-hidden="true"/></Link>;
+ return <a href={item.url} target="_blank" rel="noopener noreferrer">{kind}<strong lang="en">{item.title}</strong>{meta}{item.note&&<span className="learn-note">{local(item.note,l)}</span>}<ArrowUpRight className="learn-go" size={17} aria-hidden="true"/></a>;
+}
+function Learn({l}:{l:Locale}){
+ const [p,set]=useSearchParams();
+ const role=learnRoles.includes(p.get('role') as LearnRole)?p.get('role') as LearnRole:null;
+ const stage=p.get('stage');
+ useEffect(()=>{if(!stage)return;document.getElementById(`stage-${stage}`)?.scrollIntoView({block:'start'});},[stage]);
+ const pick=(r:LearnRole|null)=>{const next=new URLSearchParams(p);next.delete('stage');if(r)next.set('role',r);else next.delete('role');set(next,{replace:true});};
+ const c=(k:string)=>local(learnCopy[k],l);
+ return <article className="learn-page">
+  <header className="learn-hero">
+   <div className="hero-aurora" aria-hidden="true"><span/><span/><span/><span/></div>
+   <p className="eyebrow"><span className="spark" aria-hidden="true"/>{c('kicker')}</p>
+   <h1>{c('title')}</h1>
+   <p className="hero-lead">{c('intro')}</p>
+   <div className="role-picker" role="group" aria-label={c('role')}>
+    <span className="role-label">{c('role')}</span>
+    <button type="button" aria-pressed={!role} onClick={()=>pick(null)}>{c('all')}</button>
+    {learnRoles.map(r=><button key={r} type="button" aria-pressed={role===r} onClick={()=>pick(r)}>{c(r)}</button>)}
+   </div>
+  </header>
+  <ol className="journey">{learnStages.map((s,i)=>{
+   const hits=role?s.items.filter(it=>it.roles.includes(role)).length:s.items.length;
+   return <li key={s.id} id={`stage-${s.id}`} className="journey-stage" data-empty={role&&!hits?'true':undefined}>
+    <div className="journey-node" aria-hidden="true">{i+1}</div>
+    <section className="journey-card" aria-labelledby={`stage-h-${s.id}`}>
+     <div className="journey-head">
+      <span className="journey-kicker">{c('stage')} {i+1} · {local(s.time,l)}</span>
+      <h2 id={`stage-h-${s.id}`}>{local(s.name,l)}</h2>
+      <p className="journey-goal">{local(s.goal,l)}</p>
+      <p className="journey-outcome"><span>{c('outcome')}</span>{local(s.outcome,l)}</p>
+     </div>
+     <ul className="learn-items">{s.items.map((it,j)=>{const on=!role||it.roles.includes(role);return <li key={j} data-dim={on?undefined:'true'}>{role&&on&&<span className="learn-flag">{c('recommended')}</span>}<LearnLink item={it} l={l}/></li>;})}</ul>
+     {s.id==='certify'&&<p className="fine">{c('certNote')}</p>}
+    </section>
+   </li>;})}
+  </ol>
+  <p className="fine learn-checked">{c('checked')}: <time dateTime={learnChecked}>{displayDate(learnChecked,l)}</time></p>
+ </article>;
+}
 const matchPage=(v:string,q:string)=>normalize(q).split(/\s+/).filter(Boolean).every(part=>normalize(v).includes(part));
 function HubSearchPage({l}:{l:Locale}){
  const [p]=useSearchParams();const q=p.get('q')?.trim()??'';
  const qForSearch=q.replace(/speciali[sz]ation/ig,'specialisation');
  const matchingResources=q?searchResources(resources,q):[];
  const pages=[
-  ...primaryViews.map(k=>({k,title:ui[k],text:[...ui[k],...(k==='whatsNew'||k==='history'?brief.flatMap(b=>[...b.q,...b.a]):k==='language'?languageRows.flatMap(x=>[...x.name,...x.support]):k==='practice'?plan.flatMap(x=>[...x.name,...x.summary]):[])].join(' '),to:href(l,k)})),
+  ...primaryViews.map(k=>({k,title:ui[k]??learnCopy.nav,text:[...(ui[k]??[...learnCopy.nav,...learnCopy.title,...learnCopy.intro,...learnStages.flatMap(s=>[...s.name,...s.goal])]),...(k==='whatsNew'||k==='history'?brief.flatMap(b=>[...b.q,...b.a]):k==='language'?languageRows.flatMap(x=>[...x.name,...x.support]):k==='practice'?plan.flatMap(x=>[...x.name,...x.summary]):[])].join(' '),to:href(l,k)})),
   ...topicGroups.filter(x=>x.name!=='markets').flatMap(x=>x.topics).filter(k=>!['discovery','specialisation','nifty'].includes(k)).map(k=>({k,title:locales.map(c=>label(k,c)),text:[k,...locales.map(c=>label(k,c)),...(k==='m365'?ui.m365Intro:[])].join(' '),to:href(l,'catalog',{topic:k})})),
   ...marketKeys.map(k=>({k,title:locales.map(c=>label(k,c)),text:[...locales.map(c=>label(k,c)),marketAliases[k]??''].join(' '),to:href(l,'market',{region:k})})),
   {k:'discovery',title:discoveryCards.title,text:[...Object.values(discoveryCards).flat(),...discoverySteps.flatMap(s=>[...s.title,...s.body])].join(' '),to:href(l,'discovery')},
@@ -303,6 +360,6 @@ function HubSearchPage({l}:{l:Locale}){
 }
 export function HomePage(){
  const [p]=useSearchParams();const l=getLanguage(p);const view=p.get('view');const market=p.get('region')??'';
- return <div className="hub-page">{view==='market'&&marketKeys.includes(market)?<MarketPage l={l} market={market}/>:view==='search'?<HubSearchPage l={l}/>:view==='specialisation'?<SpecialisationPage l={l}/>:view==='discovery'?<DiscoveryPage l={l}/>:view==='whatsNew'?<WhatsNew l={l}/>:view==='catalog'?<Catalogue l={l}/>:view==='practice'?<Practice l={l}/>:view==='history'?<History l={l}/>:view==='plan'?<Plan l={l}/>:view==='language'?<Language l={l}/>:<Home l={l}/>}</div>;
+ return <div className="hub-page">{view==='market'&&marketKeys.includes(market)?<MarketPage l={l} market={market}/>:view==='search'?<HubSearchPage l={l}/>:view==='specialisation'?<SpecialisationPage l={l}/>:view==='discovery'?<DiscoveryPage l={l}/>:view==='whatsNew'?<WhatsNew l={l}/>:view==='catalog'?<Catalogue l={l}/>:view==='practice'?<Practice l={l}/>:view==='history'?<History l={l}/>:view==='plan'?<Plan l={l}/>:view==='language'?<Language l={l}/>:view==='learn'?<Learn l={l}/>:<Home l={l}/>}</div>;
 }
 export default HomePage;
