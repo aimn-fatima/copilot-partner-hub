@@ -1,0 +1,6 @@
+/* Review-cycle additions (15 Dec 2026): What's New and Change history layout. */
+.change-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.change-list .source-links{margin-top:.4rem}
+.change-list .source-links li{display:block;padding:0;border:0;border-radius:0;box-shadow:none;transform:none!important;gap:0}
+.change-list .source-links li:hover{box-shadow:none}
+.change-list .source-links a{display:inline-block;font-family:inherit;font-size:.8rem;color:var(--ink-2)!important}
