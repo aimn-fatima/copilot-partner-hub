@@ -17,6 +17,17 @@ export const flow:Record<string,L> = {
  claimNote:t('Claim only for an engagement Partner Center shows as eligible, with consent and the required evidence. Funding is never assumed.','Partner Center で対象と表示され、同意と必要な証跡がそろった案件のみ申請します。資金支援を前提にしないでください。','Partner Center에서 대상으로 표시되고 동의와 필수 증빙이 있는 참여만 신청하세요. 지원금을 전제로 하지 마세요.','仅对 Partner Center 显示为符合资格、已获同意并具备所需证据的项目申领。切勿预设资助。','僅針對 Partner Center 顯示為符合資格、已取得同意並具備所需證明的專案申領。切勿預設資助。'),
  approvedChanges:t('Approved catalogue changes','承認済みのカタログ変更','승인된 카탈로그 변경','已批准的目录变更','已核准的目錄變更'),
  noApproved:t('No catalogue changes have been approved since the baseline edition.','初回版以降、承認されたカタログ変更はありません。','기준판 이후 승인된 카탈로그 변경이 없습니다.','自基线版本以来尚无获批的目录变更。','自基準版本以來尚無核准的目錄變更。'),
+ reviewed:t('Last reviewed','最終レビュー日','최종 검토일','最近审阅','最近審閱'),
+ weekWindow:t('Review window','レビュー期間','검토 기간','审阅期间','審閱期間'),
+ releasedThisWeek:t('Released or updated this week','今週の新規公開・更新','이번 주 새로 공개되거나 업데이트됨','本周发布或更新','本週發布或更新'),
+ releasedNote:t('Microsoft published or materially updated these resources during the review window.','レビュー期間中に Microsoft が公開または大幅に更新した資料です。','검토 기간 중 Microsoft가 공개했거나 크게 업데이트한 자료입니다.','Microsoft 在审阅期间发布或大幅更新的资源。','Microsoft 在審閱期間發布或大幅更新的資源。'),
+ newToHub:t('New to the hub','ハブに新規追加','허브에 새로 추가됨','新加入平台','新加入平台'),
+ newToHubNote:t('Published earlier, but added to the hub in this review.','以前に公開され、今回のレビューでハブに追加した資料です。','이전에 공개되었으며 이번 검토에서 허브에 추가한 자료입니다.','此前已发布，本次审阅新加入平台。','此前已發布，本次審閱新加入平台。'),
+ earlierUpdates:t('Earlier Microsoft updates','以前の Microsoft の更新','이전 Microsoft 업데이트','此前的 Microsoft 更新','先前的 Microsoft 更新'),
+ released:t('New release','新規公開','신규 공개','新发布','新發布'),
+ updated:t('Updated','更新','업데이트','已更新','已更新'),
+ replace:t('Replacement','差し替え','교체','替换','替換'),
+ reviewLog:t('Review log','レビュー記録','검토 기록','审阅记录','審閱記錄'),
  sourceUpdates:t('Microsoft source updates','Microsoft 情報源の更新','Microsoft 출처 업데이트','Microsoft 来源更新','Microsoft 來源更新'),
  pending:t('Proposals awaiting editor approval','編集者の承認待ちの提案','편집자 승인 대기 중인 제안','待编辑批准的提案','待編輯核准的提案'),
  openReview:t('Open the weekly review','週次レビューを開く','주간 검토 열기','打开每周审阅','開啟每週審閱'),
@@ -64,18 +75,36 @@ export const planGrid:Record<PlanAction,[string[],string[],string[]]> = {
  claim:[[],['f-mci','funding'],['claims','funding']],
 };
 
-export type ProposalKind = 'add'|'correct'|'remove';
+export type ProposalKind = 'add'|'correct'|'remove'|'replace';
+// Seven-day review window in Sydney time (inclusive).
+export const reviewWindow={start:'2026-12-08',end:'2026-12-15'};
 
 // Dated changes observed in official sources this review cycle (facts, not catalogue edits).
-export const sourceUpdates:{date:string;title:string;summary:string;url:string}[] = [
- {date:'2026-12',title:'Copilot Cowork: control local browser actions',summary:'December release adds admin control over Cowork performing web tasks in Microsoft Edge with the user’s sign-ins.',url:'https://learn.microsoft.com/en-us/copilot/cowork/whats-new'},
+export const sourceUpdates:{date:string;title:string;summary:string;url:string;kind?:'released'|'updated';ids?:string[]}[] = [
+ {date:'2026-12-11',kind:'updated',title:'What’s new in Copilot Cowork',summary:'December entries: admin control of local browser actions, projects in Cowork and Chat, a reasoning-effort setting that now persists, and Accounting in Cowork generally available with new skills.',url:'https://learn.microsoft.com/en-us/copilot/cowork/whats-new',ids:['updates']},
+ {date:'2026-12-11',kind:'released',title:'What it takes to get maximum ROI from AI agents',summary:'Customer panel and examples on scaling agents, with a 90-day action list. Some figures are projections, not measured results.',url:'https://techcommunity.microsoft.com/blog/microsoft-copilot-blog/what-it-takes-to-get-maximum-roi-from-ai-agents/4581453',ids:['agents-roi']},
+ {date:'2026-12-11',kind:'released',title:'Bring your on-premises knowledge into Microsoft Copilot',summary:'On-premises connectors for file shares, Confluence, Jira Data Center and SQL or Oracle, carrying source permissions across.',url:'https://techcommunity.microsoft.com/blog/microsoft-copilot-blog/no-system-left-behind-bring-your-on-premises-knowledge-into-microsoft-copilot/4579444',ids:['onprem-connectors']},
+ {date:'2026-12-10',kind:'released',title:'December partner blog: turn Ignite innovation into customer opportunity',summary:'Links Ignite announcements to customer priorities, offers, FinOps for AI services and Customer Zero readiness.',url:'https://partner.microsoft.com/en-us/blog/article/copilot-blog-dec-2026',ids:['partner-dec']},
+ {date:'2026-12-10',kind:'released',title:'Microsoft Copilot Connectors Update: November 2026',summary:'Connectors feed Work IQ; connector write actions are generally available in Copilot Chat and Cowork; new connectors are in preview.',url:'https://techcommunity.microsoft.com/blog/microsoft-copilot-blog/microsoft-copilot-connectors-update-november-2026/4580344',ids:['connectors-nov']},
+ {date:'2026-12-10',kind:'updated',title:'Usage-based billing and cost management for Copilot Credits',summary:'Microsoft Learn page updated on 10 December; no change note is shown. Recheck billing methods and spending-policy defaults before quoting them.',url:'https://learn.microsoft.com/en-us/copilot/plan/usage-based-billing-overview-copilot-credits',ids:['billing']},
+ {date:'2026-12-09',kind:'updated',title:'Microsoft FastTrack tools and guides for Copilot and agents',summary:'The public FastTrack catalogue was updated, including the Agent 365 enablement checklist.',url:'https://microsoft.github.io/FastTrack/',ids:['fasttrack-tools']},
+ {date:'2026-12-09',kind:'updated',title:'Microsoft Commerce Incentive Resources',summary:'The FY27 incentive collection was modified on 9 December. Read the current guide in Partner Center before planning funded work.',url:'https://partner.microsoft.com/en-gb/asset/collection/microsoft-commerce-incentive-resources',ids:['funding']},
+ {date:'2026-12-08',kind:'released',title:'Secure and govern Microsoft Copilot and Cowork: Ignite 2026 updates',summary:'Agent 365 tool governance for Cowork, Purview DLP for Copilot grounding and prompts, and Copilot memory retention.',url:'https://techcommunity.microsoft.com/blog/microsoft-copilot-blog/secure-and-govern-microsoft-copilot-and-cowork-ignite-2026-updates/4580096',ids:['secure-govern-ignite']},
+ {date:'2026-12-08',kind:'released',title:'Microsoft Japan webinar: Copilot updates and Agent 365 (14 January 2027)',summary:'Free Japanese-language webinar organised by Microsoft Japan with PSC; listing published 8 December.',url:'https://www.cloud-for-all.com/smartwork/seminar/copilot-agent365',ids:['jp-msj-webinar']},
  {date:'2026-12-04',title:'Copilot Studio usage-based billing overview updated',summary:'Explains how Copilot Credits are measured across the Microsoft Copilot, Customer Conversation and standard harnesses.',url:'https://learn.microsoft.com/en-us/microsoft-copilot-studio/agents-experience/billing-credit-overview'},
  {date:'2026-12-03',title:'Microsoft-commissioned GigaOm total-cost study',summary:'Partner Center notes the modelled findings are not a guarantee of savings for every customer; cite the methodology if used.',url:'https://learn.microsoft.com/en-us/partner-center/announcements/2026-november'},
  {date:'2026-11-25',title:'Copilot in 30 trial and E7 AI Activation Offer available through 31 March 2027',summary:'New Copilot in 30 trial SKU ID (CFQ7TTBZWGG1:0008) from 1 December 2026. Terms apply.',url:'https://learn.microsoft.com/en-us/partner-center/announcements/2026-november'},
 ];
 
 // Approved, applied catalogue changes. Editors append here when they apply a proposal.
-export const changelog:{date:string;kind:ProposalKind;title:string;ids:string[]}[] = [];
+export const changelog:{date:string;kind:ProposalKind;title:string;ids:string[]}[] = [
+ {date:'2026-12-15',kind:'add',title:'Added nine global resources: December partner blog, Copilot and Cowork governance updates, Connectors update, on-premises connectors, agent ROI, FastTrack tools, Agent 365 Ignite updates, Scenario Library and Prompt Gallery.',ids:['partner-dec','secure-govern-ignite','connectors-nov','onprem-connectors','agents-roi','fasttrack-tools','agent365-ignite','scenario-library','prompt-gallery']},
+ {date:'2026-12-15',kind:'add',title:'Added regional resources for Australia, Japan, Greater China and Malaysia.',ids:['anz-getai','jp-jbs','jp-nttdata','jp-nikkei','jp-msj-webinar','gc-studio-stories','my-wti']},
+ {date:'2026-12-15',kind:'correct',title:'Added the Sydney stop (2 February 2027) to the Frontier Tour for Partners and listed it under Australia & New Zealand.',ids:['in-tour']},
+ {date:'2026-12-15',kind:'correct',title:'Added official local-language versions: Japanese Copilot Credits billing guide and Korean LTM story.',ids:['billing','in-ltm']},
+ {date:'2026-12-15',kind:'correct',title:'Updated source dates and caveats: Cowork release notes, Copilot Credits billing overview, incentive collection, Success Kit split, leaders’ deck, MCI overview, Copilot in 30 blog and Copilot Studio model availability.',ids:['updates','billing','funding','success','exec-deck','f-mci','activation','cn-models']},
+ {date:'2026-12-15',kind:'replace',title:'Replaced the undated “control local browser actions” note with the 11 December Cowork release-notes update in What’s New.',ids:['updates']},
+];
 
 // Why each Top 20 resource matters (English editorial; shown with lang="en").
 export const why:Record<string,string> = {

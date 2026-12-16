@@ -3,15 +3,16 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, CircleHelp, Newspaper, Compass } from 'lucide-react';
 import { Button, Input } from './ui';
 import { href, getLanguage, primaryViews, topicGroups } from './hub/navigation';
-import { checkDate, resources, searchResources, normalize, label, langs, locales, resourceLanguages, local, topics, matchesRegion, resourceTitle, type Locale, type Resource, type ResourceLanguage, type L } from './hub/resources';
-import { ui, brief, paths, plan, languageRows, practicePrompt, financeDiscovery, dashboard } from './hub/editorial';
+import { checkDate, baselineDate, resources, searchResources, normalize, label, langs, locales, resourceLanguages, local, topics, matchesRegion, resourceTitle, type Locale, type Resource, type ResourceLanguage, type L } from './hub/resources';
+import { ui, brief, briefDate, paths, plan, languageRows, practicePrompt, financeDiscovery, dashboard } from './hub/editorial';
 import { discoveryCards, discoverySteps, discoveryExamples } from './hub/discovery-cards';
 import { specialisation, earning, specialityBenefits, specialisationOverview, benefitsURL, requirementsURLs } from './hub/specialisation';
 import { nifty, functions, scenarios, partnerNiftyDeck, galleryURL } from './hub/nifty';
 import { marketKeys, marketAliases, chinaMarkets } from './hub/market-data';
 import { marketCopy } from './hub/market-copy';
-import { flow, planActions, planGrid, sourceUpdates, changelog, why, needs } from './hub/workflow';
-import { learnCopy, learnStages, learnRoles, learnChecked, type LearnItem, type LearnRole } from './hub/learning';
+import { flow, planActions, planGrid, sourceUpdates, changelog, why, needs, reviewWindow } from './hub/workflow';
+import { learnCopy, learnStages, learnRoles, type LearnItem, type LearnRole } from './hub/learning';
+import './refresh.css';
 const F=(k:string,l:Locale)=>local(flow[k],l);
 
 const resourceMap=new Map(resources.map(r=>[r.id,r]));
@@ -88,7 +89,7 @@ function Home({l}:{l:Locale}) {
    <ol className="learn-steps">{learnStages.map((s,i)=><li key={s.id}><Link to={href(l,'learn',{stage:s.id})}><span className="learn-step-num" aria-hidden="true">{i+1}</span><strong>{local(s.name,l)}</strong><span>{local(s.goal,l)}</span><em>{local(s.time,l)}</em></Link></li>)}</ol>
   </section>
   <section className="brief start-brief reveal" aria-labelledby="brief-h">
-   <div className="brief-title"><span className="kicker">{h('briefKicker')} · {displayDate(checkDate,l)}</span><h2 id="brief-h">{W('br',l)}</h2></div>
+   <div className="brief-title"><span className="kicker">{h('briefKicker')} · {displayDate(briefDate,l)}</span><h2 id="brief-h">{W('br',l)}</h2></div>
    <ol>{brief.map((b,i)=><li key={i}><span className="brief-num" aria-hidden="true">{String(i+1).padStart(2,'0')}</span><strong>{local(b.q,l)}</strong><p>{local(b.a,l)}</p>{i===0||i===4?<SourceLinks ids={b.ids} l={l}/>:null}</li>)}</ol>
   </section>
   <section className="topic-cloud reveal" aria-labelledby="topics-h">
@@ -105,16 +106,22 @@ function Home({l}:{l:Locale}) {
   </nav>
  </div>;
 }
+function UpdateList({items,l}:{items:typeof sourceUpdates;l:Locale}){
+ return <ul className="change-list">{items.map(u=><li key={u.title}><span className="change-meta">{u.kind&&<span className={`state ${u.kind==='released'?'ok':'info'}`}>{F(u.kind,l)}</span>}<time dateTime={u.date}>{displayDate(u.date,l)}</time></span><a href={u.url} target="_blank" rel="noopener noreferrer" lang="en"><strong>{u.title}</strong> <ArrowUpRight size={14} aria-hidden="true"/></a><p lang="en">{u.summary}</p>{u.ids&&<SourceLinks ids={u.ids} l={l}/>}</li>)}</ul>;
+}
+const inWindow=(d:string)=>d.length===10&&d>=reviewWindow.start&&d<=reviewWindow.end;
 function WhatsNew({l}:{l:Locale}) {
+ const thisWeek=sourceUpdates.filter(u=>inWindow(u.date));
+ const earlier=sourceUpdates.filter(u=>!inWindow(u.date));
+ const covered=new Set(thisWeek.flatMap(u=>u.ids??[]));
+ const fresh=resources.filter(r=>r.added===checkDate&&!covered.has(r.id));
  return <>
-  <div className="page-head"><div><span className="edition">{W('baseline',l)} / {displayDate(checkDate,l)}</span><h1 id="week-h">{W('week',l)}</h1></div></div>
-  {changelog.length>0&&<section className="guide-section" aria-labelledby="approved-h"><h2 id="approved-h">{F('approvedChanges',l)}</h2>
-   <ul className="change-list">{changelog.map(c=><li key={c.date+c.title}><span className="state info">{F(c.kind,l)}</span> <time dateTime={c.date}>{displayDate(c.date,l)}</time> <strong lang="en">{c.title}</strong><SourceLinks ids={c.ids} l={l}/></li>)}</ul>
-  </section>}
-  <section className="guide-section" aria-labelledby="source-h"><h2 id="source-h">{F('sourceUpdates',l)}</h2>
-   <ul className="change-list">{sourceUpdates.map(u=><li key={u.title}><time dateTime={u.date}>{displayDate(u.date,l)}</time><a href={u.url} target="_blank" rel="noopener noreferrer" lang="en"><strong>{u.title}</strong> <ArrowUpRight size={14} aria-hidden="true"/></a><p lang="en">{u.summary}</p></li>)}</ul>
-   <p className="fine">{W('traffic',l)}</p>
-  </section>
+  <div className="page-head"><div><span className="edition">{F('reviewed',l)} · {displayDate(checkDate,l)}</span><h1 id="week-h">{W('week',l)}</h1></div></div>
+  <p className="fine">{F('weekWindow',l)}: <time dateTime={reviewWindow.start}>{displayDate(reviewWindow.start,l)}</time> – <time dateTime={reviewWindow.end}>{displayDate(reviewWindow.end,l)}</time> (AEDT)</p>
+  {thisWeek.length>0&&<section className="guide-section" aria-labelledby="released-h"><h2 id="released-h">{F('releasedThisWeek',l)}</h2><p className="guide-note">{F('releasedNote',l)}</p><UpdateList items={thisWeek} l={l}/></section>}
+  {fresh.length>0&&<section className="guide-section" aria-labelledby="fresh-h"><h2 id="fresh-h">{F('newToHub',l)}</h2><p className="guide-note">{F('newToHubNote',l)}</p><ul className="result-list">{fresh.map(r=><Row key={r.id} r={r} l={l}/>)}</ul></section>}
+  {earlier.length>0&&<section className="guide-section" aria-labelledby="earlier-h"><h2 id="earlier-h">{F('earlierUpdates',l)}</h2><UpdateList items={earlier} l={l}/></section>}
+  <p className="fine">{W('traffic',l)}</p>
   <section className="week-board" aria-label={W('section',l)}><ul className="signals">{dashboard.map(k=>{const special=['highlights','changes','language'].includes(k); const topic=k==='highlights'?'recent':k; const v=k==='changes'?'history':k==='language'?'language':'catalog'; return <li key={k}><Link to={href(l,v,v==='catalog'?{topic}:{})}><span className={`signal ${k==='fund'?'review':k==='fin'?'cost':''}`} aria-hidden="true"/><span>{special?W(k,l):label(k,l)}</span><ArrowUpRight size={15} aria-hidden="true"/></Link></li>;})}</ul></section>
  </>;
 }
@@ -236,7 +243,14 @@ function Practice({l}:{l:Locale}){
  return <><div className="page-head"><h1>{W('practice',l)}</h1></div><div className="practice-layout"><nav className="path-list" aria-label={W('practice',l)}>{paths.map(x=><Link key={x.k} to={href(l,'practice',{path:x.k})} aria-current={current.k===x.k?'page':undefined}>{local(x.name,l)}</Link>)}</nav><section className="path-content"><h2>{local(current.name,l)}</h2>{current.k==='demo'&&<><h3>{W('prompt',l)}</h3><blockquote>{local(practicePrompt,l)}</blockquote></>}{current.k==='cost'&&<p>{local(financeDiscovery,l)}</p>}{current.k==='fund'&&<p className="notice">{W('traffic',l)}</p>}<ol className="sequence">{current.ids.map(id=>{const r=resourceMap.get(id);return r?<Row r={r} l={l} key={id}/>:null;})}</ol></section></div><section className="plan"><h2>{W('steps',l)}</h2><div>{plan.map(x=><article key={x.name[0]}><h3>{local(x.name,l)}</h3><p>{local(x.summary,l)}</p><SourceLinks ids={x.ids} l={l}/></article>)}</div></section></>;
 }
 function Language({l}:{l:Locale}){return <><div className="page-head"><h1>{W('language',l)}</h1></div><p className="notice">{W('uncertainty',l)}</p><div className="table-wrap"><table className="lang-table"><caption className="sr-only">{W('language',l)}</caption><thead><tr><th scope="col">{W('product',l)}</th><th scope="col">{W('status',l)}</th><th scope="col">{W('sourceEvidence',l)}</th></tr></thead><tbody>{languageRows.map(x=><tr key={x.name[0]}><th scope="row">{local(x.name,l)}</th><td>{local(x.support,l)}</td><td><SourceLinks ids={x.ids} l={l}/></td></tr>)}</tbody></table></div><section className="notice"><h2>{W('prompt',l)}</h2><p>{local(practicePrompt,l)}</p></section><section className="notice"><h2>{W('glossary',l)}</h2><ul><li>Copilot Cowork</li><li>Copilot Studio</li><li>Copilot Credits</li><li>{label('agent',l)}</li><li>Nifty Fifty</li></ul></section></>;}
-function History({l}:{l:Locale}){return <><div className="page-head"><div><h1>{W('history',l)}</h1></div></div><section className="history"><CircleHelp aria-hidden="true" size={20}/><div><h2>{W('baseline',l)} / {displayDate(checkDate,l)}</h2><p>{W('historyNone',l)}</p><Link to={href(l,'catalog',{topic:'recent'})}>{W('newest',l)}</Link></div></section><section className="edition-report"><h2>{W('report',l)}: {displayDate(checkDate,l)}</h2>{brief.map(b=><article key={b.q[0]}><h3>{local(b.q,l)}</h3><p>{local(b.a,l)}</p><SourceLinks ids={b.ids} l={l}/></article>)}</section></>;}
+function History({l}:{l:Locale}){
+ const dates=[...new Set(changelog.map(c=>c.date))].sort().reverse();
+ return <><div className="page-head"><div><span className="edition">{F('reviewed',l)} · {displayDate(checkDate,l)}</span><h1>{W('history',l)}</h1></div></div>
+  {dates.length?dates.map(d=><section key={d} className="guide-section" aria-labelledby={`log-${d}`}><h2 id={`log-${d}`}>{F('reviewLog',l)}: {displayDate(d,l)}</h2><ul className="change-list">{changelog.filter(c=>c.date===d).map(c=><li key={c.title}><span className="change-meta"><span className={`state ${c.kind==='add'?'ok':c.kind==='remove'?'danger':'info'}`}>{F(c.kind,l)}</span></span><strong lang="en">{c.title}</strong>{c.ids.length>0&&<SourceLinks ids={c.ids} l={l}/>}</li>)}</ul></section>)
+  :<section className="history"><CircleHelp aria-hidden="true" size={20}/><div><h2>{W('baseline',l)} / {displayDate(baselineDate,l)}</h2><p>{W('historyNone',l)}</p></div></section>}
+  <p className="reading-link"><Link to={href(l,'catalog',{topic:'recent'})}>{W('newest',l)} <ArrowRight size={16} aria-hidden="true"/></Link></p>
+  <section className="edition-report"><h2>{W('report',l)}: {displayDate(briefDate,l)}</h2>{brief.map(b=><article key={b.q[0]}><h3>{local(b.q,l)}</h3><p>{local(b.a,l)}</p><SourceLinks ids={b.ids} l={l}/></article>)}</section></>;
+}
 function DiscoveryPage({l}:{l:Locale}) {
  const copy=<K extends keyof typeof discoveryCards>(k:K)=>local(discoveryCards[k],l);
  return <article className="discovery-page">
@@ -269,7 +283,7 @@ function SpecialisationPage({l}:{l:Locale}){
   <section className="guide-section" aria-labelledby="specialisation-steps"><h2 id="specialisation-steps">{w('how')}</h2><ol className="guide-steps" lang="en">{earning.map(([title,body])=><li key={title}><h3>{title}</h3><p>{body}</p></li>)}</ol></section>
   <section className="guide-section" aria-labelledby="specialisation-benefits"><h2 id="specialisation-benefits">{w('benefits')}</h2><dl className="guide-list" lang="en">{specialityBenefits.map(([title,body])=><div key={title}><dt>{title}</dt><dd>{body}</dd></div>)}</dl>
    <a className="editorial-link" href={benefitsURL} target="_blank" rel="noopener noreferrer">{w('benefitGuide')} <ArrowUpRight size={16} aria-hidden="true"/></a></section>
-  <p className="fine">{w('checked')}: <time dateTime={checkDate}>{displayDate(checkDate,l)}</time> · <a href={specialisationOverview} target="_blank" rel="noopener noreferrer">Microsoft Learn</a></p>
+  <p className="fine">{F('reviewed',l)}: <time dateTime={checkDate}>{displayDate(checkDate,l)}</time> · <a href={specialisationOverview} target="_blank" rel="noopener noreferrer">Microsoft Learn</a></p>
  </article>;
 }
 function NiftyPage({l}:{l:Locale}) {
@@ -330,7 +344,7 @@ function Learn({l}:{l:Locale}){
     </section>
    </li>;})}
   </ol>
-  <p className="fine learn-checked">{c('checked')}: <time dateTime={learnChecked}>{displayDate(learnChecked,l)}</time></p>
+  <p className="fine learn-checked">{F('reviewed',l)}: <time dateTime={checkDate}>{displayDate(checkDate,l)}</time> · {c('checked')}</p>
  </article>;
 }
 const matchPage=(v:string,q:string)=>normalize(q).split(/\s+/).filter(Boolean).every(part=>normalize(v).includes(part));
